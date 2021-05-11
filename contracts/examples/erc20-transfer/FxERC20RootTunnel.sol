@@ -5,13 +5,15 @@ import { ERC20 } from "../../lib/ERC20.sol";
 import { Create2 } from "../../lib/Create2.sol";
 import { FxBaseRootTunnel } from "../../tunnel/FxBaseRootTunnel.sol";
 
-/** 
+/**
  * @title FxERC20RootTunnel
  */
 contract FxERC20RootTunnel is FxBaseRootTunnel, Create2 {
     // maybe DEPOSIT and MAP_TOKEN can be reduced to bytes4
     bytes32 public constant DEPOSIT = keccak256("DEPOSIT");
     bytes32 public constant MAP_TOKEN = keccak256("MAP_TOKEN");
+
+    event TokenMapped(address indexed rootToken, address indexed childToken);
 
     mapping(address => address) public rootToChildTokens;
     bytes32 public childTokenTemplateCodeHash;
@@ -45,6 +47,7 @@ contract FxERC20RootTunnel is FxBaseRootTunnel, Create2 {
 
         // add into mapped tokens
         rootToChildTokens[rootToken] = childToken;
+        emit TokenMapped(rootToken, childToken);
     }
 
     function deposit(address rootToken, address user, uint256 amount, bytes memory data) public {
@@ -71,9 +74,8 @@ contract FxERC20RootTunnel is FxBaseRootTunnel, Create2 {
         // validate mapping for root to child
         require(rootToChildTokens[rootToken] == childToken, "FxERC20RootTunnel: INVALID_MAPPING_ON_EXIT");
 
-        // transfer from tokens to 
-        ERC20(rootToken).transferFrom(
-            address(this),
+        // transfer from tokens to
+        ERC20(rootToken).transfer(
             to,
             amount
         );
